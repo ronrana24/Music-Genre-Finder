@@ -1,7 +1,7 @@
 import json
 import threading
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.core.config import settings
 
@@ -56,3 +56,19 @@ def update_job(job_id: str, **fields) -> dict | None:
         db[job_id] = job
         _write_db(db)
         return job
+
+
+def purge_old_jobs() -> int:
+    """Remove all job records created before today. Returns count of removed jobs."""
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    with _lock:
+        db = _read_db()
+        to_remove = [
+            jid for jid, job in db.items()
+            if datetime.fromisoformat(job["created_at"]) < today
+        ]
+        for jid in to_remove:
+            del db[jid]
+        if to_remove:
+            _write_db(db)
+        return len(to_remove)

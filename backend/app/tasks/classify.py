@@ -42,6 +42,10 @@ def run_classification(self, job_id: str):
 
         delete_upload(local_file)
 
+        purged = db.purge_old_jobs()
+        if purged:
+            log.info("old_jobs_purged", count=purged)
+
         log.info(
             "classification_done",
             job_id=job_id,
