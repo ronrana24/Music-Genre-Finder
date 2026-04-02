@@ -5,6 +5,7 @@ celery = Celery(
     "music_classifier",
     broker=settings.REDIS_URL,
     backend=settings.REDIS_URL,
+    include=["app.tasks.classify"],
 )
 
 celery.conf.update(

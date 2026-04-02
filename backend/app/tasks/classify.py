@@ -12,8 +12,8 @@ from app.core import database as db
 log = structlog.get_logger()
 
 
-# @celery.task(bind=True, max_retries=2, default_retry_delay=5)
-async def run_classification(job_id: str):
+@celery.task(bind=True, max_retries=2, default_retry_delay=5)
+def run_classification(self, job_id: str):
     job = db.get_job(job_id)
     if not job:
         log.error("job_not_found", job_id=job_id)
@@ -53,4 +53,4 @@ async def run_classification(job_id: str):
         log.error("classification_failed", job_id=job_id, error=str(exc))
         db.update_job(job_id, status="failed", error=str(exc))
         delete_upload(local_file)
-        raise exc
+        raise self.retry(exc=exc)

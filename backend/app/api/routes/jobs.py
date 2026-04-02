@@ -28,8 +28,13 @@ async def create_job(
     s3_key = f"{file.filename or "unknown"}"
     await save_upload(file, file.filename or "unknown")
 
-    await asyncio.to_thread(db.store_job, job_id=job_id, filename=file.filename or "unknown", local_file=s3_key)
-    await run_classification(job_id)
+    await asyncio.to_thread(
+        db.store_job,
+        job_id=job_id,
+        filename=file.filename or "unknown",
+        local_file=s3_key,
+    )
+    run_classification.delay(job_id)
 
     return JobCreateResponse(job_id=job_id, status="queued")
 
