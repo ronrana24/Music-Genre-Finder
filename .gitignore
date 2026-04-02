@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+.env.prod
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+.next/
+out/
+frontend/.env.local
+
+# Docker
+*.log
+
+# Model cache (don't commit model weights)
+.cache/
+huggingface/
+
+# Local data (uploads + JSON db)
+data/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/

@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  api:
+    image: ${DOCKER_REGISTRY}/music-classifier-api:${IMAGE_TAG:-latest}
+    ports:
+      - "8000:8000"
+    env_file: ../.env.prod
+    depends_on:
+      - redis
+    restart: always
+    deploy:
+      replicas: 2
+
+  worker:
+    image: ${DOCKER_REGISTRY}/music-classifier-worker:${IMAGE_TAG:-latest}
+    env_file: ../.env.prod
+    depends_on:
+      - redis
+    restart: always
+    deploy:
+      replicas: 2
+
+  frontend:
+    image: ${DOCKER_REGISTRY}/music-classifier-frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "3000:3000"
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - api
+      - frontend
+    restart: always
