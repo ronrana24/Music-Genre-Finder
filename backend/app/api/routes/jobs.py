@@ -25,14 +25,14 @@ async def create_job(
         raise HTTPException(415, f"Unsupported format: {ext}")
 
     job_id = str(uuid.uuid4())
-    s3_key = f"{file.filename or "unknown"}"
-    await save_upload(file, file.filename or "unknown")
+    stored_name = f"{job_id}{ext}"
+    await save_upload(file, stored_name)
 
     await asyncio.to_thread(
         db.store_job,
         job_id=job_id,
         filename=file.filename or "unknown",
-        local_file=s3_key,
+        local_file=stored_name,
     )
     run_classification.delay(job_id)
 

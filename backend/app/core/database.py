@@ -58,21 +58,33 @@ def update_job(job_id: str, **fields) -> dict | None:
         return job
 
 
+def parse_dt(dt_str: str) -> datetime:
+    dt = datetime.fromisoformat(dt_str)
+    if dt.tzinfo is None:
+        # assume stored timestamps are UTC
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def purge_old_jobs() -> int:
-    """Remove all job records created before today. Returns count of removed jobs."""
-    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    now = datetime.now(timezone.utc)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
     with _lock:
         db = _read_db()
         to_remove = [
-            jid for jid, job in db.items()
-            if datetime.fromisoformat(job["created_at"]) < today
+            jid for jid, job in db.items() if parse_dt(job["created_at"]) < today
         ]
+
         for jid in to_remove:
             del db[jid]
+
         if to_remove:
             _write_db(db)
+
         return len(to_remove)
-    
+
+
 def delete_job(job_id: str) -> bool:
     with _lock:
         db = _read_db()

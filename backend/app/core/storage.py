@@ -5,7 +5,7 @@ from fastapi import UploadFile
 
 from app.core.config import settings
 
-UPLOAD_DIR = Path(settings.UPLOAD_DIR)
+UPLOAD_DIR = Path(settings.UPLOAD_DIR).resolve()
 
 
 def ensure_upload_dir():

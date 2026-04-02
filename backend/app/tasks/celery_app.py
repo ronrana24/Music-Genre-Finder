@@ -1,10 +1,12 @@
 from celery import Celery
 from app.core.config import settings
 
+connection_link = f"rediss://default:{settings.REDIS_TOKEN}@{settings.REDIS_HOST}:{settings.REDIS_PORT}?ssl_cert_reqs=required"
+
 celery = Celery(
     "music_classifier",
-    broker=settings.REDIS_URL,
-    backend=settings.REDIS_URL,
+    broker=connection_link,
+    backend=connection_link,
     include=["app.tasks.classify"],
 )
 
@@ -17,6 +19,7 @@ celery.conf.update(
     worker_prefetch_multiplier=1,
     task_time_limit=120,
     task_soft_time_limit=90,
+    result_expires=3600,
 )
 
 celery.autodiscover_tasks(["app.tasks"])
