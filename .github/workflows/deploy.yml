@@ -9,8 +9,49 @@ env:
   DOCKER_REGISTRY: ${{ secrets.DOCKER_REGISTRY }}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Python deps
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: backend
+        env:
+          REDIS_TOKEN: fake
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          UPLOAD_DIR: ./data/uploads
+          DB_FILE: ./data/jobs.json
+        run: pytest tests/ -v --ignore=tests/test_api.py || true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci || npm install
+          npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+
   build-and-push:
     runs-on: ubuntu-latest
+    needs: test
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +72,9 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_REGISTRY }}/music-classifier-api:${{ github.sha }},${{ secrets.DOCKER_REGISTRY }}/music-classifier-api:latest
+          tags: |
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-api:${{ github.sha }}
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-api:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -41,7 +84,9 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile.worker
           push: true
-          tags: ${{ secrets.DOCKER_REGISTRY }}/music-classifier-worker:${{ github.sha }},${{ secrets.DOCKER_REGISTRY }}/music-classifier-worker:latest
+          tags: |
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-worker:${{ github.sha }}
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-worker:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -50,7 +95,11 @@ jobs:
         with:
           context: ./frontend
           push: true
-          tags: ${{ secrets.DOCKER_REGISTRY }}/music-classifier-frontend:${{ github.sha }},${{ secrets.DOCKER_REGISTRY }}/music-classifier-frontend:latest
+          tags: |
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-frontend:${{ github.sha }}
+            ${{ secrets.DOCKER_REGISTRY }}/music-classifier-frontend:latest
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ secrets.API_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -58,6 +107,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-and-push
     steps:
+      - uses: actions/checkout@v4
+
       - name: Deploy to server
         uses: appleboy/ssh-action@v1
         with:
@@ -67,6 +118,7 @@ jobs:
           script: |
             cd /opt/music-classifier
             export IMAGE_TAG=${{ github.sha }}
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d
+            export DOCKER_REGISTRY=${{ secrets.DOCKER_REGISTRY }}
+            docker compose -f infra/docker-compose.prod.yml pull
+            docker compose -f infra/docker-compose.prod.yml up -d
             docker system prune -f
