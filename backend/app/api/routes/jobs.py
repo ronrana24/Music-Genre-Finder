@@ -2,7 +2,7 @@ import uuid
 import asyncio
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, Response, UploadFile, File, HTTPException
 
 from app.core.config import settings
 from app.core import database as db
@@ -45,3 +45,8 @@ async def get_job(job_id: str):
     if not job:
         raise HTTPException(404, "Job not found")
     return job
+
+@router.delete("/{job_id}", status_code=204)
+async def delete_job(job_id: str):
+    await asyncio.to_thread(db.delete_job, job_id)
+    return Response(status_code=204)

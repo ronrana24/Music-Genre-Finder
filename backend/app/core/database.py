@@ -72,3 +72,12 @@ def purge_old_jobs() -> int:
         if to_remove:
             _write_db(db)
         return len(to_remove)
+    
+def delete_job(job_id: str) -> bool:
+    with _lock:
+        db = _read_db()
+        if job_id in db:
+            del db[job_id]
+            _write_db(db)
+            return True
+        return False

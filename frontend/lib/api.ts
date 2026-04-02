@@ -31,6 +31,10 @@ export async function getJob(jobId: string): Promise<JobResponse> {
   return res.data;
 }
 
+export async function deleteJob(jobId: string): Promise<void> {
+  await axios.delete(`${API}/jobs/${jobId}`);
+}
+
 export function pollJob(
   jobId: string,
   onUpdate: (job: JobResponse) => void,

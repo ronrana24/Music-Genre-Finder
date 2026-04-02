@@ -8,12 +8,9 @@ const ACCEPTED_TYPES = [
   "audio/wav",
   "audio/flac",
   "audio/ogg",
-  "audio/mp4",
-  "audio/x-m4a",
-  "audio/aac",
 ];
 
-const ACCEPTED_EXTENSIONS = [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac"];
+const ACCEPTED_EXTENSIONS = [".mp3", ".wav"];
 const MAX_SIZE_MB = 50;
 
 interface DropZoneProps {

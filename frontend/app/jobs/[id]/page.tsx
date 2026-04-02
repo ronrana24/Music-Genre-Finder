@@ -6,7 +6,7 @@ import { Music } from "lucide-react";
 import ProcessingSpinner from "@/components/ProcessingSpinner";
 import GenreResults from "@/components/GenreResults";
 import ErrorDisplay from "@/components/ErrorDisplay";
-import { getJob, pollJob, type JobResponse } from "@/lib/api";
+import { getJob, deleteJob, pollJob, type JobResponse } from "@/lib/api";
 
 export default function JobPage() {
   const params = useParams();
@@ -67,7 +67,13 @@ export default function JobPage() {
           <GenreResults
             results={job.results}
             filename={job.filename}
-            onReset={() => (window.location.href = "/")}
+            onReset={() => {
+              deleteJob(jobId).then(() => {
+                window.location.href = "/";
+              }).catch((err) => {
+                setError(err instanceof Error ? err.message : "Failed to delete job");
+              });
+            }}
           />
         )}
 
